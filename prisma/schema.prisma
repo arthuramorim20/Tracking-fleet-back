@@ -1,0 +1,91 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  ADMIN
+  OPERATOR
+}
+
+enum VehicleStatus {
+  ACTIVE
+  MAINTENANCE
+  INACTIVE
+}
+
+enum GeofenceEventType {
+  ENTER
+  EXIT
+}
+
+model User {
+  id           String   @id @default(uuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         UserRole @default(OPERATOR)
+  createdAt    DateTime @default(now())
+
+  @@map("users")
+}
+
+model Vehicle {
+  id         String        @id @default(uuid())
+  plate      String        @unique
+  model      String
+  status     VehicleStatus @default(ACTIVE)
+  driverName String?
+  createdAt  DateTime      @default(now())
+
+  pings           LocationPing[]
+  geofenceEvents  GeofenceEvent[]
+
+  @@map("vehicles")
+}
+
+model LocationPing {
+  id         String   @id @default(uuid())
+  vehicleId  String
+  lat        Float
+  lng        Float
+  speedKmh   Float?
+  heading    Float?
+  recordedAt DateTime @default(now())
+
+  vehicle Vehicle @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+
+  @@index([vehicleId, recordedAt])
+  @@map("location_pings")
+}
+
+model Geofence {
+  id            String   @id @default(uuid())
+  name          String
+  geoJson       Json
+  alertOnEnter  Boolean  @default(true)
+  alertOnExit   Boolean  @default(true)
+  createdAt     DateTime @default(now())
+
+  events GeofenceEvent[]
+
+  @@map("geofences")
+}
+
+model GeofenceEvent {
+  id          String            @id @default(uuid())
+  vehicleId   String
+  geofenceId  String
+  type        GeofenceEventType
+  occurredAt  DateTime          @default(now())
+
+  vehicle  Vehicle  @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  geofence Geofence @relation(fields: [geofenceId], references: [id], onDelete: Cascade)
+
+  @@index([vehicleId, occurredAt])
+  @@map("geofence_events")
+}

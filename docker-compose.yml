@@ -1,0 +1,28 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: fleet
+      POSTGRES_PASSWORD: fleet
+      POSTGRES_DB: fleet_tracking
+    ports:
+      - "5441:5432"
+    volumes:
+      - fleet_postgres_data:/var/lib/postgresql/data
+
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: fleet
+      RABBITMQ_DEFAULT_PASS: fleet
+    ports:
+      - "5681:5672"
+      - "15681:15672"
+    volumes:
+      - fleet_rabbitmq_data:/var/lib/rabbitmq
+
+volumes:
+  fleet_postgres_data:
+  fleet_rabbitmq_data:
